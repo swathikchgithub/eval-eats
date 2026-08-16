@@ -263,6 +263,12 @@ export default function RestaurantMenu({ restaurant }: RestaurantMenuProps) {
                 </div>
               </div>
             )}
+
+            <p className="text-xs text-amber-300/70 mt-6 leading-relaxed">
+              All figures above are AI-generated estimates, not official restaurant data &mdash; do not rely on them for
+              medical, allergy, or dietary decisions. See the{' '}
+              <Link href="/disclaimer" className="underline hover:text-amber-300">full disclaimer</Link>.
+            </p>
           </div>
         </div>
       )}
