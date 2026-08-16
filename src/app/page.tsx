@@ -1,6 +1,8 @@
 import { getLocalTakeoutData } from '@/lib/data';
 import DeficitDashboard from '@/features/deficit-engine/DeficitDashboard';
 
+export const dynamic = 'force-dynamic';
+
 export default async function Home() {
   const localMenuData = await getLocalTakeoutData('95376');
 
