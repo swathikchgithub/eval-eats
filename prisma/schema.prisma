@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Restaurant {
+  id        String     @id @default(uuid())
+  name      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  menuItems MenuItem[]
+}
+
+model MenuItem {
+  id           String  @id @default(uuid())
+  name         String
+  description  String?
+  price        Float?
+  
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  
+  nutritionData  NutritionData?
+  estimationLogs EstimationLog[]
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model NutritionData {
+  id         String   @id @default(uuid())
+  
+  menuItemId String   @unique
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  
+  calories   Float?
+  protein    Float?
+  carbs      Float?
+  fat        Float?
+  sodium     Float?
+  sugar      Float?
+  fiber      Float?
+  saturatedFat Float?
+  cholesterol  Float?
+  servingSize  String?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model EstimationLog {
+  id           String   @id @default(uuid())
+  
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  
+  rawLLMOutput String?
+  parsedStatus String
+  
+  createdAt    DateTime @default(now())
+}
