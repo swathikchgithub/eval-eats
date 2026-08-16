@@ -16,9 +16,10 @@ const connection = process.env.REDIS_URL
   : new Redis({ host: '127.0.0.1', port: 6379, maxRetriesPerRequest: null });
 
 import { scrapeRestaurantMenu } from './scraper';
+import { QUEUE_NAME } from '../lib/queue';
 
 const worker = new Worker(
-  'eval-eats-queue',
+  QUEUE_NAME,
   async (job: Job) => {
     console.log(`[Worker] Processing job ${job.id} of type ${job.name}`);
     
@@ -122,4 +123,4 @@ worker.on('failed', (job, err) => {
   console.error(`[Worker] Job ${job?.id} failed with error:`, err.message);
 });
 
-console.log('BullMQ worker is running and listening for jobs on "eval-eats-queue"...');
+console.log(`BullMQ worker is running and listening for jobs on "${QUEUE_NAME}"...`);

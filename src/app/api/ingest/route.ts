@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 import { z } from 'zod';
+import { QUEUE_NAME } from '@/lib/queue';
 
 const IngestSchema = z.object({
   zipCode: z.string().regex(/^\d{5}$/, 'zipCode must be a 5-digit US zip code'),
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
       ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: null }) 
       : new Redis({ host: '127.0.0.1', port: 6379, maxRetriesPerRequest: null });
 
-    const ingestQueue = new Queue('eval-eats-queue', { connection });
+    const ingestQueue = new Queue(QUEUE_NAME, { connection });
 
     const job = await ingestQueue.add('scrape-restaurant', {
       zipCode,
