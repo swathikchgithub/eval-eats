@@ -13,7 +13,7 @@ const scenarios: Scenario[] = [
     eyebrow: 'Start here',
     title: 'Find restaurants near you',
     body: [
-      'On the dashboard, open Discover Restaurants, type a zip code, and drag the radius slider from 1 to 20 miles. Deficit Engine geocodes the zip and pulls nearby fast-food and chain locations from OpenStreetMap, sorted closest-first.',
+      'On the dashboard, open Discover Restaurants and pick US Zip Code or Address. US Zip Code uses the original fast lookup; Address accepts any location worldwide — "Berlin, Germany" works as well as a full street address. Drag the radius slider from 1 to 20 miles either way. Deficit Engine geocodes the location and pulls nearby fast-food and chain locations from OpenStreetMap, sorted closest-first.',
       'Hit Find Places and you’ll get up to 12 results with name, address, and distance in miles.',
     ],
   },

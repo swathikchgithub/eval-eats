@@ -24,8 +24,9 @@ const worker = new Worker(
     console.log(`[Worker] Processing job ${job.id} of type ${job.name}`);
     
     if (job.name === 'scrape-restaurant') {
-      const { zipCode, restaurantId } = job.data;
-      console.log(`[Worker] Scraping menu for restaurant ${restaurantId} at ${zipCode}...`);
+      const { zipCode, address, restaurantId } = job.data;
+      const location = zipCode || address || 'unknown location';
+      console.log(`[Worker] Scraping menu for restaurant ${restaurantId} at ${location}...`);
       
       // 1. Ensure a restaurant exists
       const restaurantNameRaw = restaurantId.replace(/-/g, ' ');

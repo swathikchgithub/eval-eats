@@ -15,12 +15,16 @@ type JobState = {
   message: string;
 };
 
+type SearchMode = 'us-zip' | 'address';
+
 export default function IngestionForm() {
   const router = useRouter();
 
   // Start with SSR-safe defaults so the first client render matches the
   // server-rendered HTML, then restore from sessionStorage after mount.
+  const [searchMode, setSearchMode] = useState<SearchMode>('us-zip');
   const [zipCode, setZipCode] = useState('');
+  const [address, setAddress] = useState('');
   const [radius, setRadius] = useState<number>(5);
   const [isSearching, setIsSearching] = useState(false);
   const [availableRestaurants, setAvailableRestaurants] = useState<RestaurantOption[]>([]);
@@ -29,12 +33,18 @@ export default function IngestionForm() {
 
   // Restore prior search state after hydration completes.
   React.useEffect(() => {
+    const savedMode = sessionStorage.getItem('ingest_mode');
     const savedZipCode = sessionStorage.getItem('ingest_zipCode');
+    const savedAddress = sessionStorage.getItem('ingest_address');
     const savedRadius = sessionStorage.getItem('ingest_radius');
     const savedResults = sessionStorage.getItem('ingest_results');
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (savedMode === 'us-zip' || savedMode === 'address') setSearchMode(savedMode);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedZipCode) setZipCode(savedZipCode);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (savedAddress) setAddress(savedAddress);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedRadius) setRadius(Number(savedRadius));
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -47,19 +57,24 @@ export default function IngestionForm() {
   // (otherwise this would immediately overwrite saved state with defaults).
   React.useEffect(() => {
     if (!hasRestoredFromStorage) return;
+    sessionStorage.setItem('ingest_mode', searchMode);
     sessionStorage.setItem('ingest_zipCode', zipCode);
+    sessionStorage.setItem('ingest_address', address);
     sessionStorage.setItem('ingest_radius', radius.toString());
     sessionStorage.setItem('ingest_results', JSON.stringify(availableRestaurants));
-  }, [hasRestoredFromStorage, zipCode, radius, availableRestaurants]);
+  }, [hasRestoredFromStorage, searchMode, zipCode, address, radius, availableRestaurants]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (zipCode.length < 5) return;
-    
+    if (searchMode === 'us-zip' ? zipCode.length < 5 : address.trim().length === 0) return;
+
     setIsSearching(true);
     setAvailableRestaurants([]);
     try {
-      const res = await fetch(`/api/restaurants?zip=${zipCode}&radius=${radius}`);
+      const locationParam = searchMode === 'us-zip'
+        ? `zip=${encodeURIComponent(zipCode)}`
+        : `address=${encodeURIComponent(address)}`;
+      const res = await fetch(`/api/restaurants?${locationParam}&radius=${radius}`);
       const data = await res.json();
       setAvailableRestaurants(data.restaurants || []);
     } catch (e) {
@@ -110,7 +125,11 @@ export default function IngestionForm() {
       const res = await fetch('/api/ingest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ zipCode, restaurantId: r.id }),
+        body: JSON.stringify(
+          searchMode === 'us-zip'
+            ? { zipCode, restaurantId: r.id }
+            : { address, restaurantId: r.id }
+        ),
       });
 
       if (!res.ok) throw new Error('Failed to ingest');
@@ -141,21 +160,56 @@ export default function IngestionForm() {
         </svg>
         Discover Restaurants
       </h3>
-      <p className="text-slate-400 mb-6 text-sm">Find restaurants near a zip code to add to your database.</p>
-      
+      <p className="text-slate-400 mb-4 text-sm">Find restaurants near a US zip code, or search anywhere in the world by address.</p>
+
+      <div className="inline-flex items-center gap-1 bg-slate-900/60 border border-slate-700 rounded-xl p-1 mb-6">
+        <button
+          type="button"
+          onClick={() => setSearchMode('us-zip')}
+          className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
+            searchMode === 'us-zip' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-500 hover:text-slate-300'
+          }`}
+        >
+          US Zip Code
+        </button>
+        <button
+          type="button"
+          onClick={() => setSearchMode('address')}
+          className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
+            searchMode === 'address' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-500 hover:text-slate-300'
+          }`}
+        >
+          Address
+        </button>
+      </div>
+
       <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-6 items-end mb-8">
-        <div className="flex-1 w-full max-w-[200px]">
-          <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Zip Code</label>
-          <input
-            type="text"
-            required
-            value={zipCode}
-            onChange={(e) => setZipCode(e.target.value)}
-            placeholder="e.g. 95376"
-            className="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all placeholder-slate-600"
-          />
-        </div>
-        
+        {searchMode === 'us-zip' ? (
+          <div className="flex-1 w-full max-w-[200px]">
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Zip Code</label>
+            <input
+              type="text"
+              required
+              value={zipCode}
+              onChange={(e) => setZipCode(e.target.value)}
+              placeholder="e.g. 95376"
+              className="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all placeholder-slate-600"
+            />
+          </div>
+        ) : (
+          <div className="flex-1 w-full max-w-[320px]">
+            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Address</label>
+            <input
+              type="text"
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="e.g. Berlin, Germany"
+              className="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all placeholder-slate-600"
+            />
+          </div>
+        )}
+
         <div className="flex-1 w-full max-w-[300px]">
           <div className="flex justify-between items-end mb-2">
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest">
